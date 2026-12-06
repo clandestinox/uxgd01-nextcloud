@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    container_name: nextcloud-db
+    restart: always
+    environment:
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=CHANGE_ME
+    volumes:
+      - /opt/nextcloud/db_data:/var/lib/postgresql/data:Z
+    networks:
+      - nextcloud-net
+
+  app:
+    image: docker.io/library/nextcloud:30-apache
+    container_name: nextcloud-app
+    restart: always
+    ports:
+      - 80:80
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=CHANGE_ME
+      - NEXTCLOUD_ADMIN_USER=admin
+      - NEXTCLOUD_ADMIN_PASSWORD=CHANGE_ME
+      - NEXTCLOUD_DATA_DIR=/var/www/html/data
+      - NEXTCLOUD_TRUSTED_DOMAINS=10.250.10.26 localhost nextcloud nextcloud-app cloud.solucionesunifix.cl 172.16.2.6
+      - OVERWRITEPROTOCOL=https
+      - OVERWRITECLIURL=https://cloud.solucionesunifix.cl
+      - OVERWRITEHOST=cloud.solucionesunifix.cl
+      - TRUSTED_PROXIES=172.16.2.6 10.250.10.26 127.0.0.1 10.89.0.0/16 10.88.0.0/16
+    volumes:
+      - /opt/nextcloud/nextcloud_html:/var/www/html:Z
+      - /mnt/nextcloud-data:/var/www/html/data:Z
+    depends_on:
+      - db
+    networks:
+      - nextcloud-net
+
+  onlyoffice:
+    image: docker.io/onlyoffice/documentserver:latest
+    container_name: nextcloud-onlyoffice
+    restart: always
+    ports:
+      - 8088:80
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=CHANGE_ME
+      - JWT_HEADER=Authorization
+      - JWT_IN_BODY=true
+    volumes:
+      - /opt/nextcloud/onlyoffice_data:/var/www/onlyoffice/Data:Z
+      - /opt/nextcloud/onlyoffice_log:/var/log/onlyoffice:Z
+    networks:
+      - nextcloud-net
+
+networks:
+  nextcloud-net:
+    driver: bridge
